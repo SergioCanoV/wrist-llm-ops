@@ -1,0 +1,24 @@
+{
+  "name": "antigravity-wear-command-center-bridge",
+  "version": "1.0.0",
+  "description": "Zero-dependency local bridge server and Antigravity PreToolUse hook for Wear OS & custom smartwatch clients",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js",
+    "test:security": "node test-security.js",
+    "install-hook": "node install-global-hook.js",
+    "uninstall-hook": "node install-global-hook.js --uninstall",
+    "sync-watch": "node sync-watch.js"
+  },
+  "keywords": [
+    "antigravity",
+    "wear-os",
+    "pixel-watch",
+    "smartwatch",
+    "hooks",
+    "remote-approval"
+  ],
+  "author": "",
+  "license": "MIT"
+}

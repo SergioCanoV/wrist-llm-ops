@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Command Center</string>
+    <string name="prompt_approve">Aprobar</string>
+    <string name="prompt_deny">Rechazar</string>
+    <string name="prompt_voice">Dictar</string>
+    <string name="status_connected">Online</string>
+    <string name="status_disconnected">Buscando PC…</string>
+    <string name="speech_prompt">Di el motivo del rechazo…</string>
+    <string name="default_port">8765</string>
+</resources>
+

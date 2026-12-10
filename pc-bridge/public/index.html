@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Centro de Comandos — Wear OS &amp; Antigravity Bridge</title>
+  <script src="guardian_engine.js"></script>
+  <style>
+    :root {
+      --bg-color: #080b10;
+      --card-bg: #141923;
+      --watch-case: #1e2430;
+      --watch-screen: #000000;
+      --text-main: #f0f4f8;
+      --text-muted: #8b98a5;
+      --accent-green: #00e676;
+      --accent-green-glow: rgba(0, 230, 118, 0.35);
+      --accent-red: #ff3d71;
+      --accent-red-glow: rgba(255, 61, 113, 0.35);
+      --accent-cyan: #00e5ff;
+      --accent-cyan-glow: rgba(0, 229, 255, 0.3);
+      --accent-yellow: #ffd600;
+      --cyber-pink: #ff6090;
+      --border-color: #232c3d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+      max-width: 800px;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-retro {
+      font-size: 0.75rem;
+      background: linear-gradient(135deg, #ff007f, #7928ca);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      font-weight: 800;
+      vertical-align: middle;
+    }
+
+    header p {
+      color: var(--text-muted);
+      margin-top: 6px;
+      font-size: 0.95rem;
+    }
+
+    .main-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 36px;
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    /* =========================================
+       PIXEL WATCH CASE & CYBER-GUARDIAN SCREEN
+    ========================================= */
+    .watch-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .watch-case {
+      width: 360px;
+      height: 360px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #323b4c, #131720 70%);
+      padding: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 229, 255, 0.15);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #2a3446;
+      transition: box-shadow 0.3s;
+    }
+
+    /* Corona Digital lateral de Wear OS */
+    .watch-crown {
+      position: absolute;
+      right: -9px;
+      top: 44%;
+      width: 12px;
+      height: 44px;
+      background: linear-gradient(to right, #4a576e, #202735);
+      border-radius: 6px;
+      border: 1px solid #1a202c;
+      box-shadow: 2px 0 5px rgba(0, 0, 0, 0.5);
+    }
+
+    .watch-button {
+      position: absolute;
+      right: -5px;
+      top: 60%;
+      width: 8px;
+      height: 24px;
+      background: #2a3446;
+      border-radius: 4px;
+    }
+
+    /* Pantalla Circular del Reloj */
+    .watch-screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background-color: var(--watch-screen);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px 22px 20px;
+      text-align: center;
+      overflow: hidden;
+      position: relative;
+      user-select: none;
+      border: 1px solid #1a2230;
+    }
+
+    /* Header superior circular: Hora + HUD de Cyber-Guardian */
+    .screen-header {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding-top: 2px;
+      z-index: 10;
+    }
+
+    .time-text {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+    }
+
+    .guardian-hud {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 1px;
+    }
+
+    .stage-pill {
+      font-size: 0.62rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      background: rgba(0, 229, 255, 0.15);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      padding: 1px 7px;
+      border-radius: 8px;
+    }
+
+    .xp-pill {
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: var(--accent-yellow);
+      background: rgba(255, 214, 0, 0.12);
+      border: 1px solid rgba(255, 214, 0, 0.3);
+      padding: 1px 7px;
+      border-radius: 8px;
+    }
+
+    /* =========================================
+       ESTADO 1: EN REPOSO (IDLE)
+    ========================================= */
+    .idle-view {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .pet-container {
+      width: 100%;
+      height: 210px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .guardian-canvas {
+      width: 100%;
+      height: 210px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      filter: drop-shadow(0 0 12px rgba(0, 229, 255, 0.4));
+      cursor: pointer;
+      transition: transform 0.15s ease-out;
+    }
+
+    .guardian-canvas:active {
+      transform: scale(0.95);
+    }
+
+    .speech-bubble {
+      background: #151d29;
+      border: 1px solid #2a374a;
+      border-radius: 14px;
+      padding: 6px 14px;
+      font-size: 0.78rem;
+      color: #fff;
+      font-weight: 600;
+      max-width: 85%;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .idle-hint {
+      font-size: 0.68rem;
+      color: #5d6f85;
+      margin-top: 2px;
+    }
+
+    /* =========================================
+       ESTADO 2: ALERTA ACTIVA (COMANDO DE AGENTE)
+    ========================================= */
+    .active-view {
+      flex: 1;
+      width: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: scale(0.95);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    /* 1. Alerta Superior Centrada */
+    .active-alert-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--accent-yellow);
+      background: rgba(255, 214, 0, 0.12);
+      border: 1px solid rgba(255, 214, 0, 0.35);
+      padding: 2px 12px;
+      border-radius: 12px;
+      letter-spacing: 0.3px;
+      box-shadow: 0 0 10px rgba(255, 214, 0, 0.15);
+      margin-top: -2px;
+      margin-bottom: 1px;
+    }
+
+    /* 2. Escenario del Cyber Pet entre Alerta y Comando */
+    .active-pet-stage {
+      width: 100%;
+      height: 72px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin: 0;
+    }
+
+    .active-pet-canvas {
+      width: 140px;
+      height: 96px;
+      position: absolute;
+      top: -12px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      filter: drop-shadow(0 0 10px rgba(0, 229, 255, 0.5));
+    }
+
+    /* 3. Tarjeta Central Compacta y Optimizada */
+    .command-card {
+      width: 88%;
+      background: linear-gradient(160deg, #101622, #090e17);
+      border: 1px solid #28364d;
+      border-radius: 10px;
+      padding: 5px 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-height: 80px;
+      margin-bottom: 2px;
+    }
+
+    .command-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tool-chip {
+      font-size: 0.60rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(0, 229, 255, 0.15);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .command-summary-text {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: #d1dbe5;
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 155px;
+    }
+
+    /* Caja de comando visible, multi-línea y desplazable */
+    .command-code-scroll {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.70rem;
+      line-height: 1.22;
+      color: #a5d6a7;
+      background: #06090e;
+      border: 1px solid #1c2636;
+      border-radius: 5px;
+      padding: 4px 6px;
+      text-align: left;
+      word-break: break-all;
+      white-space: pre-wrap;
+      max-height: 44px;
+      overflow-y: auto;
+    }
+
+    /* Scrollbar sutil para el reloj */
+    .command-code-scroll::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    .command-code-scroll::-webkit-scrollbar-thumb {
+      background: #2b394e;
+      border-radius: 3px;
+    }
+
+    /* 4. Botones Táctiles Inferiores Optimizados para Pantalla Circular */
+    .active-actions-row {
+      width: 86%;
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      align-items: center;
+      margin-top: 2px;
+      padding-bottom: 2px;
+      z-index: 10;
+    }
+
+    .btn-wear {
+      padding: 6px 10px;
+      border-radius: 20px;
+      border: none;
+      font-weight: 800;
+      font-size: 0.76rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.1s, box-shadow 0.2s;
+    }
+
+    .btn-wear:active {
+      transform: scale(0.94);
+    }
+
+    .btn-approve {
+      flex: 1;
+      background: linear-gradient(135deg, #00e676, #00b0ff);
+      color: #03140e;
+      box-shadow: 0 4px 12px var(--accent-green-glow);
+    }
+
+    .btn-reject {
+      flex: 1;
+      background: linear-gradient(135deg, #ff3d71, #ff1744);
+      color: #fff;
+      box-shadow: 0 4px 12px var(--accent-red-glow);
+    }
+
+    .btn-voice {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #1b2230;
+      border: 1px solid #303d54;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .btn-voice:active {
+      transform: scale(0.92);
+      background: #263347;
+    }
+
+    /* Footer con Estado de Red */
+    .screen-footer {
+      font-size: 0.65rem;
+      color: #65778b;
+      letter-spacing: 0.3px;
+    }
+
+    /* Pulso háptico visual alrededor del reloj */
+    @keyframes hapticAlertRing {
+      0% {
+        box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.8), 0 24px 60px rgba(0, 0, 0, 0.8);
+      }
+
+      70% {
+        box-shadow: 0 0 0 25px rgba(0, 229, 255, 0), 0 24px 60px rgba(0, 0, 0, 0.8);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(0, 229, 255, 0), 0 24px 60px rgba(0, 0, 0, 0.8);
+      }
+    }
+
+    .haptic-active {
+      animation: hapticAlertRing 0.8s ease-out 3;
+    }
+
+    /* =========================================
+       PANEL LATERAL Y CONTROLES
+    ========================================= */
+    .controls-panel {
+      flex: 1;
+      min-width: 320px;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: #0d121a;
+      border: 1px solid #232c3d;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .dot-green {
+      background-color: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green);
+    }
+
+    .dot-red {
+      background-color: var(--accent-red);
+      box-shadow: 0 0 8px var(--accent-red);
+    }
+
+    .ip-list {
+      list-style: none;
+      margin-top: 8px;
+    }
+
+    .ip-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid #1f2737;
+      font-size: 0.88rem;
+    }
+
+    .ip-item:last-child {
+      border-bottom: none;
+    }
+
+    .ip-tag {
+      font-family: 'Consolas', monospace;
+      background: #0b0f16;
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: var(--accent-cyan);
+      border: 1px solid #1c2738;
+    }
+
+    .btn-action {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .btn-action:active {
+      transform: scale(0.97);
+    }
+
+    .btn-action-primary {
+      background: linear-gradient(135deg, #00b0ff, #0081cb);
+      color: #fff;
+    }
+
+    .btn-action-primary:hover {
+      background: linear-gradient(135deg, #29b6f6, #0091ea);
+    }
+
+    .log-box {
+      background: #0a0e16;
+      border: 1px solid #1c2535;
+      border-radius: 8px;
+      padding: 10px;
+      font-family: 'Consolas', monospace;
+      font-size: 0.78rem;
+      height: 120px;
+      overflow-y: auto;
+      color: #a4b3c6;
+    }
+
+    .log-entry {
+      margin-bottom: 4px;
+    }
+
+    /* Modal de voz / motivo de rechazo */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-content {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 420px;
+      width: 90%;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-content input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #2a374a;
+      background: #0c1017;
+      color: #fff;
+      font-size: 0.9rem;
+      margin: 12px 0 18px 0;
+    }
+
+    .modal-buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>
+      <span>⌚ Centro de Comandos</span>
+      <span class="badge-retro">Cyber-Guardian</span>
+    </h1>
+    <p>Control remoto Wear OS (Sentinel Bot / Aegis Prime) para Antigravity IDE &amp; CLI</p>
+  </header>
+
+  <div class="main-container">
+
+    <!-- Vista Simulada del Pixel Watch con Cyber-Guardian -->
+    <div class="watch-wrapper">
+      <div class="watch-case" id="watchCase">
+        <div class="watch-crown"></div>
+        <div class="watch-button"></div>
+
+        <div class="watch-screen">
+          <!-- Header del reloj: Solo Hora Limpia -->
+          <div class="screen-header">
+            <span class="time-text" id="watchTime">12:00</span>
+          </div>
+
+          <!-- ESTADO 1: EN REPOSO (Solo el Cyber-Guardian libre en toda la pantalla) -->
+          <div class="idle-view" id="idleView" onclick="petGuardian()">
+            <div class="pet-container" id="petContainer">
+              <canvas id="guardianCanvas" class="guardian-canvas" width="160" height="110"></canvas>
+            </div>
+          </div>
+
+          <!-- ESTADO 2: ALERTA ACTIVA (Comando recibido de Antigravity, sin mascota para máximo espacio) -->
+          <div class="active-view" id="activeView">
+            <!-- 1. Header con Alerta Centrada -->
+            <div class="active-alert-pill" id="alertPromptMsg">¡Autorización requerida!</div>
+
+            <!-- Tarjeta ampliada con espacio óptimo para leer TODO el comando -->
+            <div class="command-card" style="max-height: 150px; flex: 1; justify-content: flex-start;">
+              <div class="command-header-row">
+                <span class="tool-chip" id="toolChip">RUN_COMMAND</span>
+                <span class="command-summary-text" id="commandSummary">Ejecutar comando</span>
+              </div>
+              <div class="command-code-scroll" id="commandCodeBox" style="max-height: 112px; flex: 1;">npm run build</div>
+            </div>
+
+            <!-- Botones de Acción Táctiles (dentro de la curvatura) -->
+            <div class="active-actions-row">
+              <button class="btn-wear btn-approve" onclick="respondActive('allow')">
+                ✓ Aprobar
+              </button>
+              <button class="btn-wear btn-reject" onclick="openRejectModal()">
+                ✕ Rechazar
+              </button>
+              <button class="btn-wear btn-voice" onclick="openRejectModal(true)" title="Dictar motivo con voz">
+                🎤
+              </button>
+            </div>
+          </div>
+
+          <!-- Footer con Estado de Conexión -->
+          <div class="screen-footer" id="watchStatusText">
+            Bridge: Conectando...
+          </div>
+        </div>
+      </div>
+      <p style="margin-top: 14px; font-size: 0.85rem; color: var(--text-muted);">
+        Pixel Watch (Pantalla circular AMOLED de 340px)
+      </p>
+    </div>
+
+    <!-- Panel de Control y Pruebas -->
+    <div class="controls-panel">
+
+      <!-- Estado del Servidor Puente e IPs -->
+      <div class="card">
+        <h3>
+          <span>📡 Servidor Puente Local</span>
+          <span class="status-badge" id="statusBadge">
+            <span class="dot dot-red" id="statusDot"></span>
+            <span id="statusLabel">Desconectado</span>
+          </span>
+        </h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted);">
+          Apunta tu Pixel Watch a cualquiera de estas direcciones locales:
+        </p>
+        <ul class="ip-list" id="ipList">
+          <li class="ip-item">Detectando interfaces de red...</li>
+        </ul>
+      </div>
+
+      <!-- Simulador de Comandos para el Reloj -->
+      <div class="card">
+        <h3>🍖 Probar Comandos en el Reloj</h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+          Haz clic para disparar una petición y verificar cómo se lee en la pantalla circular:
+        </p>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn-action btn-action-primary" onclick="simulateRequest('npm run build')">
+            ▶ `npm run build`
+          </button>
+          <button class="btn-action btn-action-primary" onclick="simulateRequest('git push origin main')">
+            ▶ `git push origin main`
+          </button>
+          <button class="btn-action btn-action-primary" onclick="simulateRequest('docker compose up --build -d')">
+            ▶ `docker compose up --build -d`
+          </button>
+        </div>
+      </div>
+
+      <!-- Control y Pruebas del Cyber-Guardian -->
+      <div class="card">
+        <h3>
+          <span>🤖 Control del Cyber-Guardian &amp; Evolución</span>
+          <span class="status-badge" id="evoStatusBadge">Etapa: SENTINEL</span>
+        </h3>
+        <p style="font-size: 0.82rem; color: var(--accent-yellow); margin-bottom: 8px;">
+          ⏰ <b>Evolución Diaria Programada:</b> 1:00 PM (13:00) — Modo 100% Silencioso (sin sonido ni vibración)
+        </p>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+          <button class="btn-action" style="background:#1a2332; color:#fff;" onclick="setPetState('idle')">💤 Descansar</button>
+          <button class="btn-action" style="background:#1a2332; color:#fff;" onclick="setPetState('walk')">🐾 Patrullar</button>
+          <button class="btn-action" style="background:#1a2332; color:#fff;" onclick="setPetState('sleep')">🌙 Dormir</button>
+          <button class="btn-action" style="background:#1a2332; color:#fff;" onclick="setPetState('alert')">⚠️ Alerta</button>
+          <button class="btn-action" style="background:#1a2332; color:#fff;" onclick="setPetState('victory')">🎉 Celebrar</button>
+          <button class="btn-action" style="background:#1a2332; color:#fff;" onclick="setPetState('deny')">🚫 Rechazar</button>
+        </div>
+        <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 8px;">
+          Probar Etapas y Disparador de la 1:00 PM:
+        </p>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button class="btn-action" style="background:#1b57ba; color:#fff;" onclick="setPetStage('sentinel')">1. Sentinel Bot</button>
+          <button class="btn-action" style="background:#b82b00; color:#fff;" onclick="setPetStage('aegis')">2. Aegis Prime</button>
+          <button class="btn-action btn-action-primary" onclick="triggerSilentEvolution('Prueba Simulada')">⚡ Probar Evolución 1:00 PM (Silenciosa)</button>
+        </div>
+      </div>
+
+      <!-- Log de Eventos -->
+      <div class="card">
+        <h3>📋 Registro de Interacciones</h3>
+        <div class="log-box" id="logBox">
+          <div class="log-entry">[Mascota] Lista y esperando eventos...</div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Modal para dictar / escribir motivo de bloqueo -->
+  <div class="modal-overlay" id="rejectModal">
+    <div class="modal-content">
+      <h4 style="color: var(--accent-red); font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
+        🛑 Motivo del Rechazo
+      </h4>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">
+        Simula el dictado por voz del Pixel Watch para explicarle al agente por qué rechazas la herramienta:
+      </p>
+      <input type="text" id="rejectReasonInput" placeholder="Ej: No ejecutes en producción todavía" />
+      <div class="modal-buttons">
+        <button class="btn-action" style="background: #242c3b; color: #fff;"
+          onclick="closeRejectModal()">Cancelar</button>
+        <button class="btn-action" style="background: var(--accent-red); color: #fff;"
+          onclick="confirmReject()">Confirmar Rechazo</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Sistema de Log en pantalla y consola
+    function log(msg) {
+      const box = document.getElementById('logBox');
+      if (box) {
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        const time = new Date().toLocaleTimeString();
+        entry.textContent = `[${time}] ${msg}`;
+        box.appendChild(entry);
+        box.scrollTop = box.scrollHeight;
+      }
+      console.log('[Centro de Comandos]', msg);
+    }
+
+    // Efecto háptico visual en el simulador
+    function triggerHapticPulse() {
+      const watchCase = document.getElementById('watchCase');
+      if (watchCase) {
+        watchCase.classList.remove('haptic-active');
+        void watchCase.offsetWidth;
+        watchCase.classList.add('haptic-active');
+      }
+    }
+
+    // Reloj digital limpio en cabecera y comprobador de horario diario
+    let lastEvolvedDate = localStorage.getItem('guardian_last_evolved_date') || null;
+
+    function checkDailyEvolutionSchedule() {
+      const now = new Date();
+      const todayStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      const hours = now.getHours();
+      const minutes = now.getMinutes();
+
+      if (hours < 13 && petController && petController.stage === 'aegis' && lastEvolvedDate !== todayStr) {
+        petController.setStage('sentinel', false);
+        updatePetHUD();
+        log('🌅 [Nuevo Día] Sentinel Bot en etapa base, esperando la 1:00 PM para evolucionar');
+      }
+
+      if (hours === 13 && minutes === 0 && lastEvolvedDate !== todayStr) {
+        lastEvolvedDate = todayStr;
+        localStorage.setItem('guardian_last_evolved_date', todayStr);
+        if (petController && petController.stage === 'sentinel') {
+          triggerSilentEvolution('Horario 1:00 PM Programado');
+        }
+      }
+    }
+
+    function triggerSilentEvolution(reason = 'Manual') {
+      if (!petController) return;
+      log(`✨ ¡Evolución Silenciosa iniciada (${reason})! Cero sonido y cero vibración.`);
+      const from = petController.stage;
+      const to = (from === 'sentinel') ? 'aegis' : 'sentinel';
+      petController.startEvolution(from, to);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, '0');
+      const m = String(now.getMinutes()).padStart(2, '0');
+      const el = document.getElementById('watchTime');
+      if (el) el.textContent = `${h}:${m}`;
+      checkDailyEvolutionSchedule();
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Sintetizador de sonido Retro 8-bit con Web Audio API (Cero dependencias)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(frequency, type, duration) {
+      try {
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) { }
+    }
+
+    function soundAlert() {
+      playBeep(587.33, 'triangle', 0.12);
+      setTimeout(() => playBeep(880, 'triangle', 0.2), 120);
+    }
+    function soundFeed() {
+      playBeep(523.25, 'sine', 0.08);
+      setTimeout(() => playBeep(659.25, 'sine', 0.08), 80);
+      setTimeout(() => playBeep(783.99, 'sine', 0.15), 160);
+    }
+    function soundReject() {
+      playBeep(311.13, 'sawtooth', 0.15);
+      setTimeout(() => playBeep(233.08, 'sawtooth', 0.25), 130);
+    }
+    function soundPurr() {
+      playBeep(659.25, 'sine', 0.08);
+    }
+    function soundVictory() {
+      playBeep(523.25, 'triangle', 0.09);
+      setTimeout(() => playBeep(659.25, 'triangle', 0.09), 90);
+      setTimeout(() => playBeep(783.99, 'triangle', 0.12), 180);
+      setTimeout(() => playBeep(1046.50, 'triangle', 0.3), 300);
+    }
+    function soundEvolve() {
+      const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50, 1318.51];
+      notes.forEach((freq, idx) => {
+        setTimeout(() => playBeep(freq, 'triangle', 0.2), idx * 100);
+      });
+    }
+
+    let petController = null;
+    let miniPetController = null;
+    let currentRequestId = null;
+
+    function initPetEngine() {
+      const canvas = document.getElementById('guardianCanvas');
+      if (!canvas) return;
+      if (typeof GuardianEngine === 'undefined') {
+        console.warn('GuardianEngine no está disponible.');
+        return;
+      }
+
+      const currentHour = new Date().getHours();
+      const initialStageByTime = (currentHour >= 13) ? 'aegis' : 'sentinel';
+
+      petController = new GuardianEngine.CyberPetController(canvas, {
+        initialStage: initialStageByTime,
+        initialState: 'walk',
+        onEvolution: (newStage) => {
+          updatePetHUD();
+          log(`✨ ¡Evolución a ${newStage.toUpperCase()} completada (Silenciosa)!`);
+        },
+        onStateChange: () => {
+          updatePetHUD();
+        }
+      });
+
+      updatePetHUD();
+    }
+
+    function updatePetHUD() {
+      if (!petController) return;
+      const badge = document.getElementById('evoStatusBadge');
+      if (badge && petController.stage) {
+        badge.textContent = `Etapa: ${petController.stage.toUpperCase()}`;
+      }
+      if (miniPetController) {
+        miniPetController.stage = petController.stage;
+      }
+    }
+
+    // Controles directos para pruebas
+    function setPetState(state) {
+      if (!petController) return;
+      petController.setState(state);
+      log(`[Mascota] Estado cambiado a: ${state}`);
+    }
+
+    function setPetStage(stage) {
+      if (!petController) return;
+      petController.setStage(stage, false);
+      updatePetHUD();
+      log(`[Mascota] Etapa cambiada a: ${stage}`);
+    }
+
+    function forceEvolution() {
+      triggerSilentEvolution('Botón Manual');
+    }
+
+    // Tocar el reloj alterna entre caminar de extremo a extremo, celebrar y descansar
+    function petGuardian() {
+      if (currentRequestId || !petController) return;
+      soundPurr();
+
+      if (petController.state === 'idle') {
+        petController.setState('walk');
+      } else if (petController.state === 'walk') {
+        petController.setState('victory', 2, 'walk');
+      } else if (petController.state === 'sleep') {
+        petController.setState('walk');
+      }
+    }
+
+    // Mostrar comando entrante (Transición a Vista Activa)
+    function displayRequest(req) {
+      currentRequestId = req.id;
+
+      // Ocultar vista de reposo y mostrar vista activa
+      document.getElementById('idleView').style.display = 'none';
+      const activeView = document.getElementById('activeView');
+      activeView.style.display = 'flex';
+
+      const toolName = req.toolCall?.name || 'HERRAMIENTA';
+      document.getElementById('toolChip').textContent = toolName.toUpperCase();
+
+      const summary = req.toolCall?.args?.toolSummary || req.lastUserInput || 'Solicitud de confirmación';
+      document.getElementById('commandSummary').textContent = summary;
+
+      const code = req.toolCall?.args?.CommandLine || req.toolCall?.args?.Path || JSON.stringify(req.toolCall?.args || {});
+      document.getElementById('commandCodeBox').textContent = code;
+
+      if (petController) {
+        petController.setState('alert');
+      }
+      if (miniPetController) {
+        miniPetController.stage = petController ? petController.stage : 'sentinel';
+        miniPetController.setState('alert');
+      }
+
+      triggerHapticPulse();
+      soundAlert();
+      log(`¡Nueva solicitud activa!: ${toolName} (${req.id})`);
+    }
+
+    // Volver a estado de reposo
+    function showIdle() {
+      currentRequestId = null;
+      document.getElementById('activeView').style.display = 'none';
+      document.getElementById('idleView').style.display = 'flex';
+      if (petController && petController.state !== 'evolve') {
+        petController.setState('walk');
+      }
+    }
+
+    // Responder a la solicitud
+    async function respondActive(decision, reason) {
+      if (!currentRequestId) return;
+      const id = currentRequestId;
+
+      if (decision === 'allow') {
+        soundVictory();
+        log(`✓ Aprobado desde Pixel Watch (${id})`);
+        if (petController) {
+          petController.setState('victory', 2.5, 'idle');
+          petController.addApprovalXP(1);
+          updatePetHUD();
+        }
+        if (miniPetController) {
+          miniPetController.setState('victory', 2.5, 'idle');
+        }
+      } else {
+        soundReject();
+        log(`✕ Rechazado desde Pixel Watch (${id}): ${reason || 'Sin motivo'}`);
+        if (petController) {
+          petController.setState('deny', 2.5, 'idle');
+        }
+        if (miniPetController) {
+          miniPetController.setState('deny', 2.5, 'idle');
+        }
+      }
+
+      try {
+        await fetch('/api/respond', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ id, decision, reason })
+        });
+      } catch (err) {
+        // Modo local / offline
+      }
+
+      setTimeout(() => {
+        showIdle();
+      }, 1000);
+    }
+
+    function openRejectModal(isVoice = false) {
+      document.getElementById('rejectReasonInput').value = isVoice ? 'Rechazado mediante comando de voz' : '';
+      document.getElementById('rejectModal').style.display = 'flex';
+      document.getElementById('rejectReasonInput').focus();
+    }
+
+    function closeRejectModal() {
+      document.getElementById('rejectModal').style.display = 'none';
+    }
+
+    function confirmReject() {
+      const reason = document.getElementById('rejectReasonInput').value.trim() || 'Rechazado desde Pixel Watch';
+      closeRejectModal();
+      respondActive('deny', reason);
+    }
+
+    // Simular solicitud (funciona tanto con servidor puente conectado como de forma local/offline)
+    async function simulateRequest(cmd) {
+      log(`Disparando simulación: "${cmd}"...`);
+
+      const fakeReq = {
+        id: 'sim_' + Date.now(),
+        timestamp: Date.now(),
+        toolCall: {
+          name: 'run_command',
+          args: {
+            CommandLine: cmd,
+            toolSummary: 'Ejecución de comando simulado',
+            BypassSandbox: false
+          }
+        },
+        lastUserInput: 'Prueba de visualización en pantalla circular de 41mm'
+      };
+
+      // Muestra de inmediato la solicitud en la pantalla del reloj
+      displayRequest(fakeReq);
+
+      // Si el servidor puente está activo, sincroniza también la petición en el backend
+      try {
+        const res = await fetch('/api/simulate', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            command: cmd,
+            lastUserInput: fakeReq.lastUserInput
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.request && data.request.id) {
+            currentRequestId = data.request.id;
+          }
+        }
+      } catch (e) {
+        log(`[Modo Local] Simulación activa sin servidor HTTP (:8765): ${e.message}`);
+      }
+    }
+
+    function getAuthToken() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const tokenFromUrl = urlParams.get('token');
+      if (tokenFromUrl) {
+        localStorage.setItem('watch_auth_token', tokenFromUrl);
+        return tokenFromUrl;
+      }
+      return localStorage.getItem('watch_auth_token') || '';
+    }
+
+    function authHeaders(extraHeaders = {}) {
+      const token = getAuthToken();
+      const headers = { ...extraHeaders };
+      if (token) {
+        headers['X-Watch-Token'] = token;
+      }
+      return headers;
+    }
+
+    // Consultar estado de red y servidor
+    async function fetchStatus() {
+      if (window.location.protocol === 'file:') {
+        document.getElementById('statusDot').className = 'dot dot-green';
+        document.getElementById('statusLabel').textContent = 'Simulador Local';
+        document.getElementById('watchStatusText').textContent = 'Modo: Local';
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/status', { headers: authHeaders() });
+        const data = await res.json();
+
+        document.getElementById('statusDot').className = 'dot dot-green';
+        document.getElementById('statusLabel').textContent = 'Online (:8765)';
+        document.getElementById('watchStatusText').textContent = 'Bridge: Online';
+
+        const list = document.getElementById('ipList');
+        list.innerHTML = '';
+        if (data.localIps && data.localIps.length > 0) {
+          data.localIps.forEach(ip => {
+            const li = document.createElement('li');
+            li.className = 'ip-item';
+            li.innerHTML = `<span>${ip.interface}</span> <span class="ip-tag">http://${ip.address}:${data.port}</span>`;
+            list.appendChild(li);
+          });
+        } else {
+          list.innerHTML = '<li class="ip-item">No se detectaron adaptadores LAN activos</li>';
+        }
+      } catch (e) {
+        document.getElementById('statusDot').className = 'dot dot-red';
+        document.getElementById('statusLabel').textContent = 'Offline';
+        document.getElementById('watchStatusText').textContent = 'Bridge: Offline';
+      }
+    }
+
+    // Conectar a Server-Sent Events (SSE)
+    function initSSE() {
+      if (window.location.protocol === 'file:') {
+        log('Modo local (abierto como archivo directo)');
+        return;
+      }
+
+      try {
+        const token = getAuthToken();
+        const sseUrl = token ? `/api/events?token=${encodeURIComponent(token)}` : '/api/events';
+        const eventSource = new EventSource(sseUrl);
+
+        eventSource.addEventListener('connected', (e) => {
+          try {
+            const data = JSON.parse(e.data);
+            log('Canal SSE conectado');
+            if (data.pending && data.pending.length > 0) {
+              displayRequest(data.pending[0]);
+            } else {
+              showIdle();
+            }
+          } catch (err) {}
+        });
+
+        eventSource.addEventListener('new_request', (e) => {
+          try {
+            const req = JSON.parse(e.data);
+            displayRequest(req);
+          } catch (err) {}
+        });
+
+        eventSource.addEventListener('request_resolved', (e) => {
+          try {
+            const data = JSON.parse(e.data);
+            if (currentRequestId === data.id) {
+              showIdle();
+            }
+          } catch (err) {}
+        });
+
+        eventSource.addEventListener('request_timeout', (e) => {
+          try {
+            const data = JSON.parse(e.data);
+            if (currentRequestId === data.id) {
+              log(`Solicitud ${data.id} expiró por inactividad`);
+              showIdle();
+            }
+          } catch (err) {}
+        });
+
+        eventSource.onerror = () => {
+          document.getElementById('watchStatusText').textContent = 'Bridge: Reconectando...';
+        };
+      } catch (e) {
+        log('SSE no disponible en este entorno: ' + e.message);
+      }
+    }
+
+    // Inicializar inmediatamente el motor de animación primero
+    initPetEngine();
+    fetchStatus();
+    setInterval(fetchStatus, 10000);
+    initSSE();
+  </script>
+</body>
+
+</html>
