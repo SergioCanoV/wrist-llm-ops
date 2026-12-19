@@ -334,9 +334,9 @@ Send an ASCII UDP broadcast packet containing `ANTIGRAVITY_DISCOVER` to `255.255
 
 ---
 
-## Cyber-Guardian Companion & Custom Sprites (DMCA-Safe)
+## Dragon CyberPet Companion & Custom Sprites
 
-When idle, your watch displays an original, royalty-free 2-stage pixel-art companion (**Sentinel Bot** in the morning, silently evolving into **Aegis Prime** at 13:00). When a command arrives, the companion steps aside so 100% of the watch screen is dedicated to the scrollable command card and action buttons.
+When idle, your watch displays an original 2-stage **Dragon CyberPet** (**Stage 1 Ground Dragon** in the morning `00:00–12:59`, silently evolving into **Stage 2 Flying Dragon** at `13:00`). When a command arrives, the companion steps aside so 100% of the watch screen is dedicated to the scrollable command card and action buttons.
 
 Want to load your own custom sprites locally? Follow [`assets/CUSTOM_SPRITES.md`](./assets/CUSTOM_SPRITES.md) — custom folders are git-ignored by default.
 

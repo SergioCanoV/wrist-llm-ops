@@ -1,15 +1,15 @@
 /**
  * ============================================================================
- * CYBER-GUARDIAN PIXEL-ART ENGINE (160x110 Circular Watch Simulator Canvas)
- * 100% Original, DMCA-Safe Pixel Art (MIT License)
+ * DRAGON CYBERPET ENGINE (160x110 Circular Watch Simulator Canvas)
+ * Original Sprites + Matrix Fallback (MIT License)
  * ============================================================================
  * Stages:
- *   - Stage 1 ('sentinel'): Sentinel Bot (Cyan/Cobalt tactical bot)
- *   - Stage 2 ('aegis'):    Aegis Prime (Solar-Gold/Crimson armored guardian)
+ *   - Stage 1 ('sentinel'): Dragon Stage 1 (Walking + Sleeping)
+ *   - Stage 2 ('aegis'):    Dragon Stage 2 (Flying + Sleeping)
  *
  * Custom Local Sprites (git-ignored):
  *   Drop PNGs into `pc-bridge/public/assets/custom/` (`stage1_walk_left_1.png`, etc.)
- *   and load with `?customSprites=1` or automatic detection via `/api/custom-sprites`.
+ *   and load automatically via `/api/custom-sprites`.
  * ============================================================================
  */
 (function (root, factory) {
@@ -34,16 +34,16 @@
   }
 
   const DEFAULT_SPRITE_MAP = {
-    s1_l1: 'assets/sentinel_walk_left_1.png',
-    s1_l2: 'assets/sentinel_walk_left_2.png',
-    s1_r1: 'assets/sentinel_walk_right_1.png',
-    s1_r2: 'assets/sentinel_walk_right_2.png',
-    s1_sleep: 'assets/sentinel_sleeping.png',
-    s2_l1: 'assets/aegis_walk_left_1.png',
-    s2_l2: 'assets/aegis_walk_left_2.png',
-    s2_r1: 'assets/aegis_walk_right_1.png',
-    s2_r2: 'assets/aegis_walk_right_2.png',
-    s2_sleep: 'assets/aegis_sleeping.png',
+    s1_l1: 'assets/dragon_stage1_walk_left_1.png',
+    s1_l2: 'assets/dragon_stage1_walk_left_2.png',
+    s1_r1: 'assets/dragon_stage1_walk_right_1.png',
+    s1_r2: 'assets/dragon_stage1_walk_right_2.png',
+    s1_sleep: 'assets/dragon_stage1_sleeping.png',
+    s2_l1: 'assets/dragon_stage2_fly_left_1.png',
+    s2_l2: 'assets/dragon_stage2_fly_left_2.png',
+    s2_r1: 'assets/dragon_stage2_fly_right_1.png',
+    s2_r2: 'assets/dragon_stage2_fly_right_2.png',
+    s2_sleep: 'assets/dragon_stage2_sleeping.png',
   };
 
   const CUSTOM_SPRITE_NAMES = {
@@ -274,9 +274,11 @@
     if (isSleep) {
       const key = isStage2 ? 's2_sleep' : 's1_sleep';
       const img = assetImages[key];
+      const hasImg = Boolean(img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0);
+      const ratio = hasImg ? (img.naturalHeight / img.naturalWidth) : (isStage2 ? 171 / 280 : 196 / 280);
       const breath = Math.sin(time * 2.1) > 0.15 ? -1 : 0;
-      const renderW = isStage2 ? 72 : 64;
-      const renderH = Math.round(renderW * (isStage2 ? 171 / 280 : 196 / 280));
+      const renderW = isStage2 ? 74 : 66;
+      const renderH = Math.round(renderW * ratio);
       const startY = groundY - renderH + breath;
 
       ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
@@ -284,7 +286,7 @@
       ctx.ellipse(cx, groundY + 1, renderW * 0.44, 4, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      if (img && img.complete) {
+      if (hasImg) {
         ctx.drawImage(img, Math.round(cx - renderW / 2), startY, renderW, renderH);
       } else {
         drawMatrix(
@@ -305,18 +307,25 @@
     const side = facingRight ? 'r' : 'l';
     const step = (state === 'walk' || state === 'alert') && isStep2 ? '2' : '1';
     const img = assetImages[`${prefix}_${side}${step}`];
+    const hasImg = Boolean(img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0);
+    const ratio = hasImg ? (img.naturalHeight / img.naturalWidth) : 1;
 
-    const renderSize = isStage2 ? 66 : 60;
-    const bobbing = (state === 'walk' && isStep2) ? -2 : (state === 'victory' ? Math.round(Math.abs(Math.sin(time * 9)) * -6) : 0);
-    const startY = groundY - renderSize + bobbing;
+    const renderW = isStage2 ? 68 : 60;
+    const renderH = Math.round(renderW * ratio);
+    const hoverOffset = isStage2
+      ? (Math.sin(time * 4.5) * 3.5 - 5)
+      : ((state === 'walk' && isStep2) ? -2 : 0);
+    const victoryJump = state === 'victory' ? Math.round(Math.abs(Math.sin(time * 9)) * -6) : 0;
+    const startY = Math.round(groundY - renderH + hoverOffset + victoryJump);
 
+    const shadowScale = isStage2 ? Math.max(0.7, 1 - Math.abs(hoverOffset) * 0.02) : 1;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.beginPath();
-    ctx.ellipse(cx, groundY + 1, isStage2 ? 23 : 19, 3.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, groundY + 1, (isStage2 ? 23 : 19) * shadowScale, 3.8 * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    if (img && img.complete) {
-      ctx.drawImage(img, Math.round(cx - renderSize / 2), startY, renderSize, renderSize);
+    if (hasImg) {
+      ctx.drawImage(img, Math.round(cx - renderW / 2), startY, renderW, renderH);
     } else {
       drawMatrix(
         ctx,

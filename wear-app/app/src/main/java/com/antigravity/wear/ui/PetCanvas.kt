@@ -31,9 +31,17 @@ import com.antigravity.wear.engine.PixelSprites
 import kotlinx.coroutines.delay
 import kotlin.math.sin
 
+private data class StageSpriteSet(
+    val left1: ImageBitmap?,
+    val left2: ImageBitmap?,
+    val right1: ImageBitmap?,
+    val right2: ImageBitmap?,
+    val sleeping: ImageBitmap?
+)
+
 /**
  * Carga primero un sprite personalizado opcional desde `assets/custom/<customName>` (ignorado en Git)
- * y, si no existe, utiliza el sprite original Cyber-Guardian libre de derechos (`@DrawableRes`).
+ * y, si no existe, utiliza el sprite oficial del Dragon CyberPet (`@DrawableRes`).
  */
 private fun loadSpriteWithCustomOverride(
     context: Context,
@@ -45,9 +53,18 @@ private fun loadSpriteWithCustomOverride(
             BitmapFactory.decodeStream(stream)?.let { return it.asImageBitmap() }
         }
     } catch (_: Exception) {
-        // Sin override personalizado: usar sprite original integrado
+        // Sin override personalizado: usar sprite por defecto integrado
     }
     return BitmapFactory.decodeResource(context.resources, defaultResId)?.asImageBitmap()
+}
+
+private fun aspectHeight(bitmap: ImageBitmap?, width: Float, fallbackRatio: Float): Float {
+    val ratio = if (bitmap != null && bitmap.width > 0) {
+        bitmap.height.toFloat() / bitmap.width.toFloat()
+    } else {
+        fallbackRatio
+    }
+    return width * ratio
 }
 
 @Composable
@@ -60,19 +77,27 @@ fun PetCanvas(
 ) {
     val context = LocalContext.current
 
-    // Etapa 1: Sentinel Bot (o override local custom/stage1_*.png)
-    val stage1L1 = remember { loadSpriteWithCustomOverride(context, "stage1_walk_left_1.png", R.drawable.sentinel_walk_left_1) }
-    val stage1L2 = remember { loadSpriteWithCustomOverride(context, "stage1_walk_left_2.png", R.drawable.sentinel_walk_left_2) }
-    val stage1R1 = remember { loadSpriteWithCustomOverride(context, "stage1_walk_right_1.png", R.drawable.sentinel_walk_right_1) }
-    val stage1R2 = remember { loadSpriteWithCustomOverride(context, "stage1_walk_right_2.png", R.drawable.sentinel_walk_right_2) }
-    val stage1Sleep = remember { loadSpriteWithCustomOverride(context, "stage1_sleeping.png", R.drawable.sentinel_sleeping) }
+    // Etapa 1: Dragón Terrestre (o override local custom/stage1_*.png)
+    val stage1Sprites = remember {
+        StageSpriteSet(
+            left1 = loadSpriteWithCustomOverride(context, "stage1_walk_left_1.png", R.drawable.dragon_stage1_walk_left_1),
+            left2 = loadSpriteWithCustomOverride(context, "stage1_walk_left_2.png", R.drawable.dragon_stage1_walk_left_2),
+            right1 = loadSpriteWithCustomOverride(context, "stage1_walk_right_1.png", R.drawable.dragon_stage1_walk_right_1),
+            right2 = loadSpriteWithCustomOverride(context, "stage1_walk_right_2.png", R.drawable.dragon_stage1_walk_right_2),
+            sleeping = loadSpriteWithCustomOverride(context, "stage1_sleeping.png", R.drawable.dragon_stage1_sleeping)
+        )
+    }
 
-    // Etapa 2: Aegis Prime (o override local custom/stage2_*.png)
-    val stage2L1 = remember { loadSpriteWithCustomOverride(context, "stage2_walk_left_1.png", R.drawable.aegis_walk_left_1) }
-    val stage2L2 = remember { loadSpriteWithCustomOverride(context, "stage2_walk_left_2.png", R.drawable.aegis_walk_left_2) }
-    val stage2R1 = remember { loadSpriteWithCustomOverride(context, "stage2_walk_right_1.png", R.drawable.aegis_walk_right_1) }
-    val stage2R2 = remember { loadSpriteWithCustomOverride(context, "stage2_walk_right_2.png", R.drawable.aegis_walk_right_2) }
-    val stage2Sleep = remember { loadSpriteWithCustomOverride(context, "stage2_sleeping.png", R.drawable.aegis_sleeping) }
+    // Etapa 2: Dragón Volador (o override local custom/stage2_*.png)
+    val stage2Sprites = remember {
+        StageSpriteSet(
+            left1 = loadSpriteWithCustomOverride(context, "stage2_walk_left_1.png", R.drawable.dragon_stage2_fly_left_1),
+            left2 = loadSpriteWithCustomOverride(context, "stage2_walk_left_2.png", R.drawable.dragon_stage2_fly_left_2),
+            right1 = loadSpriteWithCustomOverride(context, "stage2_walk_right_1.png", R.drawable.dragon_stage2_fly_right_1),
+            right2 = loadSpriteWithCustomOverride(context, "stage2_walk_right_2.png", R.drawable.dragon_stage2_fly_right_2),
+            sleeping = loadSpriteWithCustomOverride(context, "stage2_sleeping.png", R.drawable.dragon_stage2_sleeping)
+        )
+    }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -98,142 +123,95 @@ fun PetCanvas(
         val height = size.height
         val isSleep = controller.state == PetState.SLEEP
         val isStep2 = (controller.frameTick / 7) % 2 == 1
-        val stage = controller.stage
+        val isStage2 = controller.stage == GuardianStage.AEGIS
+        val sprites = if (isStage2) stage2Sprites else stage1Sprites
 
-        when (stage) {
-            GuardianStage.SENTINEL -> {
-                if (isSleep) {
-                    val sleepW = if (isCompact) 80f else 170f
-                    val sleepH = sleepW * (196f / 280f)
-                    val breathY = sin(controller.sleepBreathTick) * 2.5f
-                    val originX = (width - sleepW) / 2f
-                    val originY = if (isCompact) (height - sleepH) / 2f + breathY else height * 0.40f + breathY
-
-                    if (stage1Sleep != null) {
-                        drawImage(
-                            image = stage1Sleep,
-                            dstOffset = IntOffset(originX.toInt(), originY.toInt()),
-                            dstSize = IntSize(sleepW.toInt(), sleepH.toInt())
-                        )
-                    } else {
-                        PixelSprites.drawSpriteMap(
-                            drawScope = this,
-                            map = PixelSprites.SentinelSleepMap,
-                            palette = PixelSprites.SentinelPalette,
-                            originX = originX,
-                            originY = originY,
-                            pixelSize = if (isCompact) 2.5f else 5.5f
-                        )
-                    }
-
-                    val headX = originX + sleepW * 0.80f
-                    val headY = originY + sleepH * 0.18f
-                    drawFloatingZzz(headX, headY, controller.frameTick, isCompact)
-                } else {
-                    val targetW = if (isCompact) 65f else 165f
-                    val targetH = targetW
-
-                    val bobbingY = when (controller.state) {
-                        PetState.WALK -> if (isStep2) -4f else 0f
-                        PetState.ALERT -> sin(controller.frameTick * 0.4f) * (if (isCompact) 3f else 6f)
-                        else -> 0f
-                    }
-
-                    val x = (width - targetW) * controller.posX
-                    val y = if (isCompact) (height - targetH) / 2f + bobbingY else height * 0.32f + bobbingY
-
-                    val currentFrame: ImageBitmap? = if (controller.movingRight) {
-                        if (isStep2) stage1R2 else stage1R1
-                    } else {
-                        if (isStep2) stage1L2 else stage1L1
-                    }
-
-                    if (currentFrame != null) {
-                        drawImage(
-                            image = currentFrame,
-                            dstOffset = IntOffset(x.toInt(), y.toInt()),
-                            dstSize = IntSize(targetW.toInt(), targetH.toInt())
-                        )
-                    } else {
-                        val pixelSize = if (isCompact) 2.2f else 5.2f
-                        PixelSprites.drawSpriteMap(
-                            drawScope = this,
-                            map = PixelSprites.SentinelMap,
-                            palette = PixelSprites.SentinelPalette,
-                            originX = x,
-                            originY = y,
-                            pixelSize = pixelSize,
-                            flipX = controller.movingRight
-                        )
-                    }
-                }
+        if (isSleep) {
+            val sleepW = if (isStage2) {
+                if (isCompact) 90f else 185f
+            } else {
+                if (isCompact) 80f else 170f
             }
-            GuardianStage.AEGIS -> {
-                if (isSleep) {
-                    val sleepW = if (isCompact) 90f else 185f
-                    val sleepH = sleepW * (171f / 280f)
-                    val breathY = sin(controller.sleepBreathTick) * 2.5f
-                    val originX = (width - sleepW) / 2f
-                    val originY = if (isCompact) (height - sleepH) / 2f + breathY else height * 0.38f + breathY
+            val sleepBitmap = sprites.sleeping
+            val sleepH = aspectHeight(sleepBitmap, sleepW, if (isStage2) 171f / 280f else 196f / 280f)
+            val breathY = sin(controller.sleepBreathTick) * 2.5f
+            val originX = (width - sleepW) / 2f
+            val baseOriginY = if (isCompact) {
+                (height - sleepH) / 2f
+            } else {
+                height * (if (isStage2) 0.38f else 0.40f)
+            }
+            val originY = baseOriginY + breathY
 
-                    if (stage2Sleep != null) {
-                        drawImage(
-                            image = stage2Sleep,
-                            dstOffset = IntOffset(originX.toInt(), originY.toInt()),
-                            dstSize = IntSize(sleepW.toInt(), sleepH.toInt())
-                        )
-                    } else {
-                        PixelSprites.drawSpriteMap(
-                            drawScope = this,
-                            map = PixelSprites.AegisSleepMap,
-                            palette = PixelSprites.AegisPalette,
-                            originX = originX,
-                            originY = originY,
-                            pixelSize = if (isCompact) 2.4f else 5.2f
-                        )
-                    }
+            if (sleepBitmap != null) {
+                drawImage(
+                    image = sleepBitmap,
+                    dstOffset = IntOffset(originX.toInt(), originY.toInt()),
+                    dstSize = IntSize(sleepW.toInt(), sleepH.toInt())
+                )
+            } else {
+                PixelSprites.drawSpriteMap(
+                    drawScope = this,
+                    map = if (isStage2) PixelSprites.AegisSleepMap else PixelSprites.SentinelSleepMap,
+                    palette = if (isStage2) PixelSprites.AegisPalette else PixelSprites.SentinelPalette,
+                    originX = originX,
+                    originY = originY,
+                    pixelSize = if (isCompact) 2.4f else 5.2f
+                )
+            }
 
-                    val headX = originX + sleepW * 0.82f
-                    val headY = originY + sleepH * 0.18f
-                    drawFloatingZzz(headX, headY, controller.frameTick, isCompact)
-                } else {
-                    val targetW = if (isCompact) 70f else 175f
-                    val targetH = targetW
+            val headX = originX + sleepW * 0.81f
+            val headY = originY + sleepH * 0.18f
+            drawFloatingZzz(headX, headY, controller.frameTick, isCompact)
+        } else {
+            val targetW = if (isStage2) {
+                if (isCompact) 72f else 175f
+            } else {
+                if (isCompact) 66f else 165f
+            }
+            val currentFrame: ImageBitmap? = if (controller.movingRight) {
+                if (isStep2) sprites.right2 else sprites.right1
+            } else {
+                if (isStep2) sprites.left2 else sprites.left1
+            }
+            val targetH = aspectHeight(currentFrame, targetW, 1f)
 
-                    val bobbingY = when (controller.state) {
-                        PetState.WALK -> if (isStep2) -4f else 0f
-                        PetState.ALERT -> sin(controller.frameTick * 0.4f) * (if (isCompact) 3f else 6f)
-                        else -> 0f
-                    }
+            // Etapa 2 (volador): flotado vertical suave; Etapa 1 (terrestre): paso rítmico al caminar
+            val motionOffsetY = when {
+                controller.state == PetState.ALERT ->
+                    sin(controller.frameTick * 0.4f) * (if (isCompact) 3f else 6f)
+                isStage2 ->
+                    sin(controller.frameTick * 0.16f) * (if (isCompact) 2.5f else 5.5f)
+                controller.state == PetState.WALK ->
+                    if (isStep2) -4f else 0f
+                else -> 0f
+            }
 
-                    val x = (width - targetW) * controller.posX
-                    val y = if (isCompact) (height - targetH) / 2f + bobbingY else height * 0.30f + bobbingY
+            val x = (width - targetW) * controller.posX
+            val baseY = if (isCompact) {
+                (height - targetH) / 2f
+            } else {
+                height * (if (isStage2) 0.28f else 0.32f)
+            }
+            val y = baseY + motionOffsetY
 
-                    val currentFrame: ImageBitmap? = if (controller.movingRight) {
-                        if (isStep2) stage2R2 else stage2R1
-                    } else {
-                        if (isStep2) stage2L2 else stage2L1
-                    }
-
-                    if (currentFrame != null) {
-                        drawImage(
-                            image = currentFrame,
-                            dstOffset = IntOffset(x.toInt(), y.toInt()),
-                            dstSize = IntSize(targetW.toInt(), targetH.toInt())
-                        )
-                    } else {
-                        val pixelSize = if (isCompact) 2.2f else 5.0f
-                        PixelSprites.drawSpriteMap(
-                            drawScope = this,
-                            map = PixelSprites.AegisMap,
-                            palette = PixelSprites.AegisPalette,
-                            originX = x,
-                            originY = y,
-                            pixelSize = pixelSize,
-                            flipX = controller.movingRight
-                        )
-                    }
-                }
+            if (currentFrame != null) {
+                drawImage(
+                    image = currentFrame,
+                    dstOffset = IntOffset(x.toInt(), y.toInt()),
+                    dstSize = IntSize(targetW.toInt(), targetH.toInt())
+                )
+            } else {
+                val pixelSize = if (isCompact) 2.2f else 5.0f
+                PixelSprites.drawSpriteMap(
+                    drawScope = this,
+                    map = if (isStage2) PixelSprites.AegisMap else PixelSprites.SentinelMap,
+                    palette = if (isStage2) PixelSprites.AegisPalette else PixelSprites.SentinelPalette,
+                    originX = x,
+                    originY = y,
+                    pixelSize = pixelSize,
+                    flipX = controller.movingRight
+                )
             }
         }
 
