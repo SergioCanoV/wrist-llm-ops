@@ -143,6 +143,62 @@ function isSafeGitReadCommand(segment) {
   return false;
 }
 
+/**
+ * Permite únicamente llamadas curl / curl.exe de lectura (GET/HEAD) hacia localhost / 127.0.0.1.
+ * Bloquea escritura a disco (-o/-O/-D/-c), envíos de datos (-d/-F/-T/--json), otros métodos (-X POST...)
+ * y cualquier host externo.
+ */
+function isSafeLocalCurlCommand(segment) {
+  const m = segment.match(/^"?(?:[A-Za-z]:[^"\s]*[/\\])?curl(?:\.exe)?"?\s+(.+)$/i);
+  if (!m) return false;
+  const args = m[1].trim();
+  if (!args) return false;
+
+  // Bloquear esquemas no HTTP o protocolos locales peligrosos (file://, ftp://, etc.)
+  if (/\b(?:file|ftp|ftps|sftp|scp|gopher|dict|ldap|ldaps|smb|telnet):\/\//i.test(args)) {
+    return false;
+  }
+
+  // Bloquear flags de escritura a archivo, upload, payload o múltiples requests (--next)
+  // Nota: las banderas cortas de curl son sensibles a mayúsculas/minúsculas (-F != -f, -O != -o)
+  if (/(?:^|\s)--(?:output|remote-name|remote-name-all|dump-header|upload-file|cookie-jar|config|form|form-string|data|data-raw|data-binary|data-urlencode|data-ascii|json|next)\b/i.test(args)) {
+    return false;
+  }
+  // Bloquear cualquier flag corto simple o agrupado que incluya o, O, D, T, c, K, F o d (ej. -o, -ofile, -sLo, -d, -F)
+  if (/(?:^|\s)-[A-Za-z0-9]*[oODTcKFd]/ .test(args)) {
+    return false;
+  }
+
+  // Validar -X / --request: solo permitir GET o HEAD
+  const methodMatches = args.matchAll(/(?:^|\s)(?:-X\s*|--request(?:=|\s+))(['"]?)([A-Za-z]+)\1/gi);
+  for (const mm of methodMatches) {
+    const method = (mm[2] || '').toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD') {
+      return false;
+    }
+  }
+
+  // Exigir al menos una URL explícita y validar que TODAS apunten exclusivamente a loopback local
+  const urls = args.match(/https?:\/\/[^\s'"]+/gi) || [];
+  if (urls.length === 0) {
+    return false;
+  }
+
+  for (const rawUrl of urls) {
+    try {
+      const parsed = new URL(rawUrl);
+      const host = (parsed.hostname || '').toLowerCase();
+      if (host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]' && host !== '::1') {
+        return false;
+      }
+    } catch (e) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 function isSafeReadOnlyCommand(commandLine) {
   if (!commandLine || typeof commandLine !== 'string') return false;
   const trimmed = commandLine.trim();
@@ -199,6 +255,10 @@ function isSafeReadOnlyCommand(commandLine) {
     }
     if (/^git(?:\s|$)/i.test(seg)) {
       if (!isSafeGitReadCommand(seg)) return false;
+      continue;
+    }
+    if (/^"?(?:[A-Za-z]:[^"\s]*[/\\])?curl(?:\.exe)?"?(?:\s|$)/i.test(seg)) {
+      if (!isSafeLocalCurlCommand(seg)) return false;
       continue;
     }
     if (!SAFE_READ_CMDS_RE.test(seg)) {

@@ -151,6 +151,38 @@ async function runTests() {
   assert.strictEqual(unsafeRedirectCheck.parsed?.decision, 'ask');
   logTest('Read-Only Filter: Blocks file redirection (>) from auto-allow', true);
 
+  const safeLocalCurl1 = await runHookWithStdin(
+    { toolCall: { name: 'run_command', args: { CommandLine: 'curl.exe -s http://localhost:3000/docs/projects.md' } } },
+    { BRIDGE_PORT: '59998' }
+  );
+  assert.strictEqual(safeLocalCurl1.parsed?.decision, 'allow');
+
+  const safeLocalCurl2 = await runHookWithStdin(
+    { toolCall: { name: 'run_command', args: { CommandLine: 'curl -fsS http://127.0.0.1:4321/api/learning-index.json' } } },
+    { BRIDGE_PORT: '59998' }
+  );
+  assert.strictEqual(safeLocalCurl2.parsed?.decision, 'allow');
+  logTest('Read-Only Filter: Local loopback GET curl (docs/api) auto-allows cleanly', true);
+
+  const unsafeCurlPost = await runHookWithStdin(
+    { toolCall: { name: 'run_command', args: { CommandLine: 'curl.exe -X POST http://127.0.0.1:8765/api/respond -d "{}"' } } },
+    { BRIDGE_PORT: '59998' }
+  );
+  assert.strictEqual(unsafeCurlPost.parsed?.decision, 'ask');
+
+  const unsafeCurlOutput = await runHookWithStdin(
+    { toolCall: { name: 'run_command', args: { CommandLine: 'curl.exe -o dump.json http://localhost:3000/api/learning-index.json' } } },
+    { BRIDGE_PORT: '59998' }
+  );
+  assert.strictEqual(unsafeCurlOutput.parsed?.decision, 'ask');
+
+  const unsafeCurlExternal = await runHookWithStdin(
+    { toolCall: { name: 'run_command', args: { CommandLine: 'curl.exe https://example.com/secret' } } },
+    { BRIDGE_PORT: '59998' }
+  );
+  assert.strictEqual(unsafeCurlExternal.parsed?.decision, 'ask');
+  logTest('Read-Only Filter: Blocks mutating, file-writing & external curl commands', true);
+
   // 3. Start isolated bridge server instance
   const serverPath = path.join(__dirname, 'server.js');
   const serverProcess = spawn(process.execPath, [serverPath], {
