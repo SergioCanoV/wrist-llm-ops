@@ -158,11 +158,11 @@ async function runTests() {
   assert.strictEqual(safeLocalCurl1.parsed?.decision, 'allow');
 
   const safeLocalCurl2 = await runHookWithStdin(
-    { toolCall: { name: 'run_command', args: { CommandLine: 'curl -fsS http://127.0.0.1:4321/api/learning-index.json' } } },
+    { toolCall: { name: 'run_command', args: { CommandLine: 'curl.exe -sS "http://127.0.0.1:4321/api/learning-index.json?a=1&b=2"' } } },
     { BRIDGE_PORT: '59998' }
   );
   assert.strictEqual(safeLocalCurl2.parsed?.decision, 'allow');
-  logTest('Read-Only Filter: Local loopback GET curl (docs/api) auto-allows cleanly', true);
+  logTest('Read-Only Filter: Local loopback GET curl (docs/api & quoted query) auto-allows cleanly', true);
 
   const unsafeCurlPost = await runHookWithStdin(
     { toolCall: { name: 'run_command', args: { CommandLine: 'curl.exe -X POST http://127.0.0.1:8765/api/respond -d "{}"' } } },

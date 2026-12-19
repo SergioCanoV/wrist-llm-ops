@@ -199,6 +199,26 @@ function isSafeLocalCurlCommand(segment) {
   return true;
 }
 
+function stripQuotedContent(str) {
+  let out = '';
+  let quote = null;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (quote) {
+      if (ch === '\\' && quote === '"' && i + 1 < str.length) {
+        i++;
+        continue;
+      }
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
 function isSafeReadOnlyCommand(commandLine) {
   if (!commandLine || typeof commandLine !== 'string') return false;
   const trimmed = commandLine.trim();
@@ -209,25 +229,41 @@ function isSafeReadOnlyCommand(commandLine) {
     return false;
   }
 
-  // 2. Bloquear cualquier redirección '>' salvo redirecciones seguras de stderr/null (2>&1, 2>$null, >$null, 2>nul, >nul)
+  // 2. Bloquear redirecciones '>' fuera de comillas (permitiendo 2>&1, 2>$null, >$null, 2>nul, >nul)
   const withoutSafeRedirects = trimmed
     .replace(/2>&1/g, '')
     .replace(/[12]?>\s*(?:\$null|nul)\b/gi, '');
-  if (withoutSafeRedirects.includes('>')) {
+  const unquoted = stripQuotedContent(withoutSafeRedirects);
+  if (unquoted.includes('>')) {
     return false;
   }
 
-  // 3. Bloquear cualquier '&' simple (operador call de PowerShell o encadenador '&' de cmd.exe), permitiendo solo '&&'
-  if (/(?:^|[^&])&(?:[^&]|$)/.test(withoutSafeRedirects)) {
+  // 3. Bloquear cualquier '&' simple fuera de comillas (call operator / background '&'), permitiendo '&&'
+  if (/(?:^|[^&])&(?:[^&]|$)/.test(unquoted)) {
     return false;
   }
 
-  // 4. Dividir por tuberías, punto y coma, saltos de línea y operadores lógicos (&&, ||)
+  // 4. Dividir por tuberías, punto y coma, saltos de línea y '&&' respetando bloques { ... } y comillas
   let depth = 0;
+  let quote = null;
   let current = '';
   const segments = [];
   for (let i = 0; i < withoutSafeRedirects.length; i++) {
     const ch = withoutSafeRedirects[i];
+    if (quote) {
+      current += ch;
+      if (ch === '\\' && quote === '"' && i + 1 < withoutSafeRedirects.length) {
+        current += withoutSafeRedirects[++i];
+      } else if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      current += ch;
+      continue;
+    }
     if (ch === '{') depth++;
     else if (ch === '}' && depth > 0) depth--;
 
