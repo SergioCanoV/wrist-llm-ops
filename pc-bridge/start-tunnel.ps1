@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Lanzador automatizado de Cloudflare Quick Tunnel para Centro de Comandos (Pixel Watch + Antigravity)
   Presupuesto $0 - Cero costo, cero registro requerido.
@@ -128,23 +128,30 @@ $process = [System.Diagnostics.Process]::Start($psi)
 $TunnelUrl = $null
 $TimeoutSec = 30
 $Stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+$readTask = $process.StandardError.ReadLineAsync()
 
 while ($null -eq $TunnelUrl -and $Stopwatch.Elapsed.TotalSeconds -lt $TimeoutSec -and -not $process.HasExited) {
-    $line = $process.StandardError.ReadLine()
-    if ($line) {
-        if ($line -match 'https://[a-zA-Z0-9-]+\.trycloudflare\.com') {
+    if ($readTask.Wait(200)) {
+        $line = $readTask.Result
+        if ($line -and $line -match 'https://[a-zA-Z0-9-]+\.trycloudflare\.com') {
             $TunnelUrl = $matches[0]
+            $readTask = $process.StandardError.ReadLineAsync()
             break
         }
+        if ($null -ne $line) {
+            $readTask = $process.StandardError.ReadLineAsync()
+        }
     }
-    Start-Sleep -Milliseconds 100
 }
 
 if (-not $TunnelUrl) {
     Write-Host "Error: No se pudo obtener la URL de Cloudflare en $TimeoutSec segundos." -ForegroundColor Red
     if ($process.HasExited) {
         Write-Host "El proceso cloudflared terminó con código: $($process.ExitCode)" -ForegroundColor Red
+    } else {
+        $process.Kill()
     }
+    Read-Host "Presiona Enter para cerrar"
     exit 1
 }
 
@@ -189,14 +196,20 @@ Write-Host ""
 Write-Host "Presiona Ctrl + C en esta ventana cuando desees cerrar el tunel." -ForegroundColor DarkGray
 Write-Host "==========================================================" -ForegroundColor DarkGray
 
-# Mantener vivo el túnel y transmitir logs
+# Mantener vivo el túnel con lectura no bloqueante para que Ctrl + C cierre de inmediato
 try {
     while (-not $process.HasExited) {
-        $errLine = $process.StandardError.ReadLine()
-        if ($errLine -and $errLine -match 'ERR|error') {
-            Write-Host "[Tunnel Log] $errLine" -ForegroundColor DarkGray
+        if ($readTask.Wait(250)) {
+            $errLine = $readTask.Result
+            if ($errLine -and $errLine -match 'ERR|error') {
+                Write-Host "[Tunnel Log] $errLine" -ForegroundColor DarkGray
+            }
+            if ($null -ne $errLine) {
+                $readTask = $process.StandardError.ReadLineAsync()
+            } else {
+                Start-Sleep -Milliseconds 200
+            }
         }
-        Start-Sleep -Milliseconds 200
     }
 } finally {
     if (-not $process.HasExited) {

@@ -12,7 +12,7 @@ start "Centro de Comandos - Servidor Puente" cmd /k "cd /d "%~dp0pc-bridge" && n
 timeout /t 2 /nobreak >nul
 
 echo [2/2] Iniciando Cloudflare Tunnel Seguro...
-start "Centro de Comandos - Cloudflare Tunnel" powershell -ExecutionPolicy Bypass -NoExit -File "%~dp0pc-bridge\start-tunnel.ps1"
+start "Centro de Comandos - Cloudflare Tunnel" powershell -ExecutionPolicy Bypass -File "%~dp0pc-bridge\start-tunnel.ps1"
 
 echo.
 echo ==========================================================
