@@ -27,12 +27,10 @@ When running long agentic coding workflows in **Google Antigravity**, stepping a
 
 ## Media & Screenshots
 
-> _Drop your watch photos or screen recordings in `docs/media/` when publishing your fork or release:_
-
-| Wear OS Circular Alert (`41mm / 45mm`) | WhatsApp-Style Background Notification | Web Simulator & Cyber-Guardian (`:8765`) |
+| Interactive Approval Prompt (`RUN_COMMAND`) | Reactive Dragon CyberPet (Idle) | Remote Cloudflare Tunnel & Zero-Trust |
 | :---: | :---: | :---: |
-| `docs/media/wear-alert-placeholder.png` | `docs/media/wear-notification-placeholder.png` | `docs/media/web-simulator-placeholder.gif` |
-| *Scrollable command card + ergonomic touch targets* | *Inline Approve / Deny / Voice Reply from watch face* | *Browser simulator + 2-stage Cyber-Guardian bot* |
+| <img src="./docs/media/watch-alert-prompt.jpg" width="230" alt="Wear OS Approval Prompt" /> | <img src="./docs/media/watch-cyberpet-idle.jpg" width="230" alt="Dragon CyberPet Idle" /> | <img src="./docs/media/watch-cloudflare-settings.jpg" width="230" alt="Cloudflare Remote Settings" /> |
+| *120s countdown + Tap Approve / Deny / Voice Reply* | *2-stage original dragon companion + live connection dot* | *HTTPS Quick Tunnel + `X-Watch-Token` protection* |
 
 ---
 
